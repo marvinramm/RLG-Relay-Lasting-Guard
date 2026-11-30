@@ -43,10 +43,17 @@ relay_init(&k1, /*zero_cross=*/1, /*capacitive=*/0);
 void after_switching_cycle(bool weld_detected) {
     relay_on_cycle(&k1);
     if (weld_detected) relay_on_fail(&k1);      // contact closed without being driven
-    float rul = relay_predict_rul(&k1);          // cycles left
+    float rul    = relay_predict_rul(&k1);       // cycles left
+    float health = relay_health_pct(&k1);        // 100 % = new ... 0 % = end of life
+    report_to_smart_home(health);                // e.g. as a sensor entity / Matter attribute
     if (relay_alarm(&k1, rul)) show_warning();   // RUL < 10 % of cycles so far (min. 200)
 }
 ```
+
+`relay_health_pct()` is the share of the total life that is predicted to be left:
+`health = RUL / (cycles so far + RUL)`. The alarm corresponds to a health below ≈ 9 %.
+
+![Remaining life in percent](results/health_percent.png)
 
 The model needs the same weld detection as the test bench: a voltage sense *behind* the contact.
 Without it, there is no input signal.

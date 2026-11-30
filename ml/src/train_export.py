@@ -8,13 +8,15 @@
      - relays stopped without failure (#5, #8, #13, #15) -> false-alarm check
 3. Exports weights, inference and online feature computation as a single C header
    (ml/firmware/relay_rul_model.h) plus test vectors for the host test.
-4. Plots the leave-one-relay-out predictions (ml/results/loro_predictions.png).
+4. Plots the leave-one-relay-out predictions (ml/results/loro_predictions.png) and the
+   remaining life in percent (ml/results/health_percent.png).
 """
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 import numpy as np
 import pandas as pd
 
@@ -74,8 +76,9 @@ def export_c(mlp, d):
  *   relay_state_t s; relay_init(&s, zero_cross_on, capacitive_load);
  *   after every switching cycle:   relay_on_cycle(&s);
  *   on every detected weld event:  relay_on_fail(&s);
- *   at any time:                   float rul = relay_predict_rul(&s);
- *                                  if (relay_alarm(&s, rul)) ...  // replace relay soon
+ *   at any time:                   float rul = relay_predict_rul(&s);   // cycles left
+ *                                  float hp  = relay_health_pct(&s);    // 100 % new .. 0 % worn out
+ *                                  if (relay_alarm(&s, rul)) ...       // replace relay soon
  */
 #ifndef RELAY_RUL_MODEL_H
 #define RELAY_RUL_MODEL_H
@@ -155,6 +158,14 @@ static inline float relay_predict_rul(const relay_state_t *s)
     return powf(10.0f, rul_mlp_forward(x));
 }}
 
+/* remaining life in percent: 100 = new, 0 = end of life.
+ * health = RUL / (cycles so far + RUL), i.e. the predicted share of the total life still left */
+static inline float relay_health_pct(const relay_state_t *s)
+{{
+    float rul = relay_predict_rul(s);
+    return 100.0f * rul / ((float)s->n + rul);
+}}
+
 static inline int relay_alarm(const relay_state_t *s, float rul)
 {{
     float thr = RUL_ALARM_FRAC * (float)s->n;
@@ -213,6 +224,36 @@ def plot_loro(d):
     fig.savefig(RES / "loro_predictions.png", dpi=150)
 
 
+def plot_health(d):
+    """Remaining life in percent, as a smart home relay would report it."""
+    show = {24: "#24  resistive, random switching", 26: "#26  resistive, random switching",
+            22: "#22  resistive, zero-crossing"}
+    base = d[(d.failed == 1) & (d.model == "APAN3105")]
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.9), constrained_layout=True)
+    for ax, (nr, title) in zip(axes, show.items()):
+        tr, te = base[base.relay_no != nr], d[d.relay_no == nr]
+        mlp = fit("mlp8", make_models()["mlp8"], tr)
+        n, N = te.cycles.to_numpy(), te.N.iloc[0]
+        rul = 10 ** mlp.predict(te[FEATURES])
+        ax.axhspan(0, 100 / 11, color="#f6dcd3", lw=0, label="alarm: replace relay")
+        ax.plot(n, 100 * (N - n) / N, color=INK, lw=2, label="true remaining life")
+        ax.plot(n, 100 * rul / (n + rul), color=C_MODEL, lw=2,
+                label="predicted by the MCU (relay unseen in training)")
+        ev = te[te.fails.diff().fillna(0) > 0]
+        ax.scatter(ev.cycles, np.full(len(ev), 2), marker="|", s=70, color=C_EVENT,
+                   label="weld event", zorder=3)
+        ax.set_ylim(0, 105)
+        ax.set_xlim(0, N * 1.02)
+        ax.set_title(title, loc="left", fontsize=11)
+        ax.set_xlabel("Switching cycles")
+        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
+            lambda v, _: f"{v / 1e6:g} M" if v >= 1e6 else (f"{v / 1e3:g} k" if v else "0")))
+    axes[0].set_ylabel("Remaining life (%)")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="outside upper center", ncol=4, frameon=False)
+    fig.savefig(RES / "health_percent.png", dpi=150)
+
+
 def main():
     _, d = build_dataset()
     mlp = train_final(d)
@@ -222,6 +263,7 @@ def main():
     n_par = export_c(mlp, d)
     print(f"\nC export: {n_par} parameters -> {4 * n_par} bytes")
     plot_loro(d)
+    plot_health(d)
 
 
 if __name__ == "__main__":

@@ -36,8 +36,8 @@ int main(int argc, char **argv)
         float rul = relay_predict_rul(&s);
         if (!alarm_at && relay_alarm(&s, rul)) alarm_at = s.n;
         if (s.n - last_print >= 2000 || (alarm_at == s.n && alarm_at)) {
-            printf("  n=%6u  fails=%2u  predicted RUL=%8.0f  true=%6u%s\n", s.n, s.k, rul,
-                   19890u - s.n, alarm_at == s.n ? "  <-- ALARM" : "");
+            printf("  n=%6u  fails=%2u  predicted RUL=%8.0f  true=%6u  health=%5.1f %%%s\n", s.n, s.k,
+                   rul, 19890u - s.n, relay_health_pct(&s), alarm_at == s.n ? "  <-- ALARM" : "");
             last_print = s.n;
         }
     }

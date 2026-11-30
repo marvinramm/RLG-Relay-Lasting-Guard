@@ -80,12 +80,26 @@ You don't need the test bench to use zero-crossing switching. An AC-input optoco
 
 ## Predicting the end of life on the MCU
 
-[`ml/`](ml/) contains a feasibility study. A tiny neural network (73 parameters, 292 bytes of flash)
-estimates the remaining cycles of a relay from its weld events and raises a "replace soon" alarm.
-It is exported as a plain C header. Tested on relays it had never seen, it warned in time for 74 % of
-the failures, compared with 37 % for plain group statistics. With today's data, this only holds for
-random switching under resistive load. See [ml/README.md](ml/README.md) for the method, the results
-and the limitations.
+A smart home relay can report how much of its life is left, from 100 % (new) to 0 % (replace now).
+It only needs what such a product can measure anyway: a voltage sense behind the contact, which counts weld
+events (contact still closed after release), and its own switching cycles.
+A tiny neural network turns these counts into a remaining-life estimate. It has 73 parameters, needs 292 bytes of
+flash and 176 bytes of RAM per relay, and is exported as a plain C header: [`ml/`](ml/).
+
+![Remaining life in percent, predicted on the MCU](ml/results/health_percent.png)
+
+*Each panel shows a relay the network had **never seen** during training.*
+*Black: true remaining life. Blue: what the MCU would report.*
+*Red ticks: weld events. Red band: "replace relay" alarm.*
+
+- **Random switching (left, middle):** the estimate follows the true remaining life closely. It drops as soon as the
+  first weld events appear and raises the alarm a few thousand cycles before the failure.
+- **Zero-crossing switching (right):** relay #22 lived 1.3 M cycles, far longer than the other protected relays in the
+  training data. The network was therefore far too pessimistic for most of its life.
+  With only three failed protected relays so far, this case needs more data.
+- Across all relays, it warned in time for **74 %** of the failures, compared with **37 %** for plain group statistics.
+
+Method, all results and limitations: [ml/README.md](ml/README.md).
 
 ## Build the firmware
 

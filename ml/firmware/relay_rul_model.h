@@ -13,8 +13,9 @@
  *   relay_state_t s; relay_init(&s, zero_cross_on, capacitive_load);
  *   after every switching cycle:   relay_on_cycle(&s);
  *   on every detected weld event:  relay_on_fail(&s);
- *   at any time:                   float rul = relay_predict_rul(&s);
- *                                  if (relay_alarm(&s, rul)) ...  // replace relay soon
+ *   at any time:                   float rul = relay_predict_rul(&s);   // cycles left
+ *                                  float hp  = relay_health_pct(&s);    // 100 % new .. 0 % worn out
+ *                                  if (relay_alarm(&s, rul)) ...       // replace relay soon
  */
 #ifndef RELAY_RUL_MODEL_H
 #define RELAY_RUL_MODEL_H
@@ -92,6 +93,14 @@ static inline float relay_predict_rul(const relay_state_t *s)
     float x[RUL_N_IN];
     relay_features(s, x);
     return powf(10.0f, rul_mlp_forward(x));
+}
+
+/* remaining life in percent: 100 = new, 0 = end of life.
+ * health = RUL / (cycles so far + RUL), i.e. the predicted share of the total life still left */
+static inline float relay_health_pct(const relay_state_t *s)
+{
+    float rul = relay_predict_rul(s);
+    return 100.0f * rul / ((float)s->n + rul);
 }
 
 static inline int relay_alarm(const relay_state_t *s, float rul)
