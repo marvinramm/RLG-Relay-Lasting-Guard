@@ -24,6 +24,11 @@ Relays #3–#21 were tested with earlier firmware versions that used different c
 
 Raw SD card logs of the valid runs (#22–#30, file names use the hex number). Format: see [docs/firmware.md](../docs/firmware.md#sd-card).
 
+`logs/legacy/` holds the logs of the earlier firmware versions (#3–#21, without #4, #10, #16, #17). They are not used for the lifetime
+statistics, only for the weld-event dynamics in [`ml/`](../ml). Logs of firmware ≤ 1.1.2 use an older format
+(`Time  Switches  Load  Fails`, every 8 s, `Switches` counts ON and OFF, `Load` = load temperature in °C).
+Known issue: the log of #9 shows 8 518 cycles, while `results.csv` lists 5 818 (most likely a typo, see [ml/README.md](../ml/README.md#data)).
+
 ## `scripts/analyze.py`
 
 ```bash

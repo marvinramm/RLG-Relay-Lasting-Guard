@@ -70,12 +70,22 @@ hardware/slave/      Mains / load board: schematic, Gerber, BOM, pick & place
 data/results.csv     All tested relays (cycles, contact resistance, switch times)
 data/logs/           Raw SD card logs of the test runs
 data/scripts/        Analysis script that reproduces the figures
+ml/                  Lifetime prediction: tiny neural network for the MCU (292 bytes)
 docs/                Hardware, firmware and method documentation
 ```
 
 ## Use the method in your own device
 
 You don't need the test bench to use zero-crossing switching. An AC-input optocoupler, three resistors and a few lines of code are enough. See [docs/zero-crossing.md](docs/zero-crossing.md) and the ready-to-flash example in [examples/zero_cross_minimal](examples/zero_cross_minimal/zero_cross_minimal.ino).
+
+## Predicting the end of life on the MCU
+
+[`ml/`](ml/) contains a feasibility study. A tiny neural network (73 parameters, 292 bytes of flash)
+estimates the remaining cycles of a relay from its weld events and raises a "replace soon" alarm.
+It is exported as a plain C header. Tested on relays it had never seen, it warned in time for 74 % of
+the failures, compared with 37 % for plain group statistics. With today's data, this only holds for
+random switching under resistive load. See [ml/README.md](ml/README.md) for the method, the results
+and the limitations.
 
 ## Build the firmware
 

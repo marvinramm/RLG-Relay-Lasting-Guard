@@ -1,0 +1,9 @@
+setup,model,relays,mae_log,mean_error_factor,mae_before_1st_fail,mae_after_1st_fail,within_x2,alarm_in_time,alarm_too_early,alarm_missed,median_lead_pct
+all logs,mlp8,19,0.593,3.916,0.581,0.723,0.569,0.737,0.053,0.211,11.6
+all logs,prior,19,0.652,4.484,0.51,1.05,0.512,0.368,0.105,0.526,0.0
+all logs,ridge,19,0.512,3.252,0.485,0.683,0.448,0.684,0.053,0.263,4.1
+all logs,tree3,19,0.481,3.029,0.436,0.73,0.553,0.421,0.158,0.421,12.8
+firmware >= 1.1.4 only,mlp8,8,0.513,3.26,0.434,1.018,0.451,0.5,0.125,0.375,5.05
+firmware >= 1.1.4 only,prior,8,0.562,3.644,0.441,1.271,0.452,0.375,0.125,0.5,2.25
+firmware >= 1.1.4 only,ridge,8,0.588,3.874,0.542,1.01,0.389,0.5,0.125,0.375,3.5
+firmware >= 1.1.4 only,tree3,8,0.513,3.255,0.506,1.135,0.361,0.5,0.125,0.375,6.35
