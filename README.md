@@ -133,10 +133,14 @@ The first test system was funded in 2024 by the **IDiA Kickstart programme of HT
 
 ## License
 
-© 2024–2026 Marvin Ramm. Licensed under [CC BY-NC-SA 4.0](LICENSE).
+The RLG is licensed under [CC BY-NC-SA 4.0](LICENSE). This covers the firmware, the hardware design files, the documentation, the images and the measurement data.
 
-- **Free** for private, educational and research use, including modifications.
-- **Attribution is required:** credit Marvin Ramm and link to this repository.
-- **Commercial use only with a written agreement** (commercial license / revenue share). Contact: marvin@ramm-eng.de.
+| | |
+|---|---|
+| ✅ Private, educational and research use | free |
+| ✅ Building, modifying and sharing it for noncommercial purposes | free, with **attribution**: credit Marvin Ramm and link to this repository. Adaptations must use the same license |
+| 💼 **Commercial use** (selling devices, boards or kits, use in a product) | **only with a written agreement**, e.g. a commercial license or revenue share. Contact marvin@ramm-eng.de |
 
 Details and the exact attribution text are in [LICENSING.md](LICENSING.md).
+
+Copyright © 2024–2026 Marvin Ramm
